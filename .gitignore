@@ -1,0 +1,16 @@
+/build/
+.DS_Store
+*.app/
+*.dSYM/
+*.log
+__pycache__/
+*.mov
+*.mp4
+*.m4v
+*.webm
+*.mkv
+*.wav
+*.mp3
+*.json
+*.csv
+.env*

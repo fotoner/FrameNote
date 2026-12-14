@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src data:; media-src file:; script-src 'unsafe-inline'; style-src 'unsafe-inline'"
+    />
+    <title>FrameNote</title>
+    <style>
+      /*STYLE*/
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 36 32" width="34" height="30" aria-hidden="true">
+          <path d="M2 7Q2 2 7 2H28Q33 2 33 7V19Q33 24 28 24H16L7 31V24Q2 24 2 19Z" fill="currentColor" />
+          <path d="M14 7L24 13L14 19Z" fill="#19191c" /></svg
+        ><strong>FrameNote</strong>
+      </div>
+      <div class="sep"></div>
+      <button id="open" data-i="folder" title="영상 열기 (⌘O)">영상 열기</button><span id="filename"></span
+      ><button class="flat" id="compare" data-i="compare" hidden>영상 비교</button>
+      <div class="push"></div>
+      <button id="status" class="flat" disabled>불러오는 중</button>
+      <button id="keys" class="flat" data-i="keys">단축키</button
+      ><button id="copy" data-i="copy" disabled>피드백 복사</button>
+    </header>
+    <section id="landing" hidden>
+      <div class="drop">
+        <svg width="66" height="55" viewBox="0 0 66 55">
+          <rect x="1" y="1" width="64" height="44" rx="8" stroke="#ff8478" fill="none" stroke-width="2" />
+          <path d="M27 13L43 23L27 33Z" fill="#ff8478" />
+          <path d="M19 53H47" stroke="#ff8478" stroke-width="2" />
+        </svg>
+        <h1>어떤 영상을 볼까요?</h1>
+        <p>이 창에 동영상을 끌어 놓거나 파일을 선택하세요.</p>
+        <button id="choose">영상 열기　⌘ O</button>
+      </div>
+    </section>
+    <main hidden>
+      <section class="desk">
+        <div class="row info">
+          <div class="select">
+            <i data-i="chapters"></i
+            ><select id="chapter" title="구간으로 이동"></select
+            ><i data-i="down"></i>
+          </div>
+          <span id="scene"></span>
+          <div class="push"></div>
+          <button id="pen" data-i="draw" class="flat" title="영상에 점이나 선 그리기 (D)">그리기</button
+          ><button id="erase" data-i="undo" class="icon flat" title="마지막 선 지우기" disabled></button>
+        </div>
+        <div id="viewers">
+          <div class="viewer">
+            <div id="primaryTitle" class="caption" hidden></div>
+            <div id="stage">
+              <div id="screen">
+                <video id="film" preload="auto" playsinline disablepictureinpicture></video>
+                <img id="frozen" alt="" hidden /><canvas id="ink" width="1920" height="1080"></canvas>
+                <div id="start"><i data-i="play"></i></div>
+                <div id="videoError" hidden>
+                  영상이 열리지 않았습니다. 이 Mac에서 재생할 수 있는 다른 영상으로 시도해 주세요.
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="viewer" id="referencePane" hidden>
+            <div id="referenceTitle" class="caption"></div>
+            <div class="referenceStage">
+              <video id="reference" muted playsinline preload="auto" disablepictureinpicture></video>
+              <div id="pastEnd" hidden>비교 영상이 끝났습니다</div>
+            </div>
+          </div>
+        </div>
+        <div class="transport row">
+          <div class="row cluster">
+            <button id="sound" data-i="sound" class="icon flat" title="소리 끄기"></button
+            ><input id="volume" type="range" min="0" max="1" step=".02" value="1" title="음량" />
+            <div class="select speed">
+              <select id="rate" aria-label="재생 속도">
+                <option value=".25">0.25×</option>
+                <option value=".5">0.5×</option>
+                <option value=".75">0.75×</option>
+                <option value="1" selected>1×</option>
+                <option value="1.25">1.25×</option>
+                <option value="1.5">1.5×</option></select
+              ><i data-i="down"></i>
+            </div>
+          </div>
+          <div class="row central">
+            <button id="prev" class="flat icon" data-i="prev" title="이전 구간 (Shift ←)"></button>
+            <button id="back" class="flat icon" data-i="back" title="한 프레임 뒤로 (←)"></button>
+            <button id="play" class="icon" data-i="play" title="재생 또는 일시 정지 (Space)"></button>
+            <button id="nextFrame" class="flat icon" data-i="forward" title="한 프레임 앞으로 (→)"></button>
+            <button id="next" class="flat icon" data-i="next" title="다음 구간 (Shift →)"></button>
+          </div>
+          <div class="row clock">
+            <span id="now">00:00.000</span><span id="total">/ 00:00</span
+            ><button
+              id="loop"
+              class="icon flat"
+              data-i="loop"
+              title="현재 구간 또는 선택 구간 반복 (L)"
+            ></button>
+          </div>
+        </div>
+        <div class="timeline">
+          <div id="waveBox" title="드래그해서 이동 · Shift 드래그로 구간 선택">
+            <canvas id="wave"></canvas>
+            <div id="pins"></div>
+            <div id="hover" hidden><img alt="" /><span></span></div>
+          </div>
+          <div class="row footer">
+            <button id="markIn" class="flat">시작 <kbd>I</kbd></button
+            ><button id="markOut" class="flat">끝 <kbd>O</kbd></button> <span id="rangeHint"></span
+            ><button id="reset" class="flat" hidden>선택 해제</button>
+            <div class="push"></div>
+            <button id="rewatch" data-i="replay" class="flat">3초 전부터</button
+            ><button id="selectCut" data-i="cut" class="flat">현재 구간 선택</button>
+          </div>
+        </div>
+      </section>
+      <aside>
+        <div class="compose">
+          <div class="row heading">
+            <h2 id="title">의견 작성</h2>
+            <div class="push"></div>
+            <button class="flat" id="cancel" hidden>편집 취소</button>
+          </div>
+          <div class="entry">
+            <div class="row scope">
+              <button data-scope="point" class="flat on">이 순간</button
+              ><button data-scope="cut" class="flat">이 구간</button
+              ><button data-scope="range" class="flat" hidden>선택 구간</button
+              ><button data-scope="all" class="flat">전체</button>
+              <div class="push"></div>
+              <time id="target"></time>
+            </div>
+            <textarea
+              id="note"
+              aria-label="피드백 메모"
+              maxlength="4000"
+              placeholder="장면에 대한 의견을 적어 주세요"
+            ></textarea>
+            <div class="row submit">
+              <span id="markCount"></span>
+              <div class="push"></div>
+              <button id="save" disabled>의견 저장 <kbd>⌘ ↵</kbd></button>
+            </div>
+          </div>
+          <div class="row quickHead">
+            <span>빠른 표시</span
+            ><button class="flat icon" data-i="tune" id="tune" title="빠른 버튼 편집"></button>
+            <div class="push"></div>
+            <span class="tiny" id="instant">누르면 바로 저장</span>
+          </div>
+          <div id="quick"></div>
+        </div>
+        <div class="row listHead">
+          <h2 id="listTitle">남긴 의견 <span id="count">0</span></h2>
+          <div id="sources" class="row" hidden>
+            <button id="primaryNotes" class="flat on"></button
+            ><button id="referenceNotes" class="flat"></button>
+          </div>
+          <div class="push"></div>
+          <div class="select">
+            <select id="order" aria-label="정렬">
+              <option value="time">시간순</option>
+              <option value="recent">최신순</option></select
+            ><i data-i="down"></i>
+          </div>
+        </div>
+        <div id="items"></div>
+        <div role="status" id="toast" hidden>
+          <span id="msg"></span><button id="explain" class="flat" hidden>메모 추가</button
+          ><button id="undo" class="flat" hidden>실행 취소</button>
+        </div>
+      </aside>
+    </main>
+    <dialog id="help">
+      <div class="row">
+        <h2>단축키</h2>
+        <div class="push"></div>
+        <button id="close" class="flat icon" data-i="x" title="닫기"></button>
+      </div>
+      <div id="keyList"></div>
+    </dialog>
+    <dialog id="ask">
+      <h2>작성 중인 내용이 있습니다</h2>
+      <p>의견을 저장한 후 다른 지점으로 이동할까요?</p>
+      <div class="row">
+        <button id="stay" class="flat">계속 작성</button>
+        <div class="push"></div>
+        <button id="discard">버리기</button><button id="commit">저장 후 이동</button>
+      </div>
+    </dialog>
+    <dialog id="prefs">
+      <div class="row">
+        <h2>빠른 버튼 편집</h2>
+        <div class="push"></div>
+        <button class="flat icon" id="dismiss" data-i="x" title="닫기"></button>
+      </div>
+      <p>버튼 이름은 모든 영상에 적용됩니다. 이미 남긴 의견의 분류는 유지됩니다.</p>
+      <div id="fields"></div>
+      <div class="row">
+        <button class="flat" id="restore">기본값</button>
+        <div class="push"></div>
+        <button id="apply">저장</button>
+      </div>
+    </dialog>
+    <div id="veil" hidden>영상 분석 중…</div>
+    <script>
+      /*SCRIPT*/
+    </script>
+  </body>
+</html>
